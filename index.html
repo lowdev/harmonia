@@ -1,0 +1,2354 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Harmonia — Music Theory Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=JetBrains+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #16161f;
+    --surface: #1c1c28;
+    --surface2: #22222f;
+    --border: #2a2a3a;
+    --border2: #333345;
+    --text: #e8e8f0;
+    --text2: #9898b0;
+    --text3: #5a5a72;
+    --accent: #c8a96e;
+    --accent2: #e8c98e;
+    --accent3: #8b6d3a;
+    --green: #4ecb82;
+    --red: #e05a5a;
+    --blue: #5a9ef0;
+    --purple: #9b7fe8;
+    --white-key: #f0ede8;
+    --black-key: #1a1a22;
+    --key-active: #c8a96e;
+    --radius: 8px;
+    --radius-lg: 16px;
+    --font-display: 'Syne', sans-serif;
+    --font-body: 'Cormorant Garamond', serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --glow: 0 0 40px rgba(200, 169, 110, 0.15);
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+  [data-theme="light"] {
+    --bg: #f5f3ee;
+    --bg2: #eceae4;
+    --bg3: #e4e2dc;
+    --surface: #ffffff;
+    --surface2: #f8f6f2;
+    --border: #d8d4cc;
+    --border2: #c8c4bc;
+    --text: #1a1a22;
+    --text2: #48485a;
+    --text3: #88889a;
+    --black-key: #2a2a36;
+    --glow: 0 0 40px rgba(200, 169, 110, 0.08);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 1.05rem;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── LAYOUT ── */
+  .app-shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    width: 240px; min-width: 240px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh;
+    z-index: 100;
+  }
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar {
+    height: 56px; background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 24px;
+    gap: 16px; justify-content: space-between;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .content { flex: 1; overflow-y: auto; padding: 32px 28px 48px; }
+
+  /* ── SIDEBAR ── */
+  .logo {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-title {
+    font-family: var(--font-display);
+    font-size: 1.4rem; font-weight: 800;
+    letter-spacing: -0.02em; color: var(--text);
+  }
+  .logo-sub {
+    font-family: var(--font-mono);
+    font-size: 0.62rem; color: var(--accent);
+    letter-spacing: 0.2em; text-transform: uppercase;
+    margin-top: 2px;
+  }
+  .nav { padding: 12px 0; flex: 1; overflow-y: auto; }
+  .nav-section { padding: 16px 16px 4px; }
+  .nav-section-label {
+    font-family: var(--font-mono);
+    font-size: 0.6rem; color: var(--text3);
+    letter-spacing: 0.2em; text-transform: uppercase;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 16px; margin: 1px 8px;
+    border-radius: var(--radius);
+    cursor: pointer; transition: all 0.15s;
+    color: var(--text2); font-size: 0.88rem;
+    font-family: var(--font-display); font-weight: 500;
+    user-select: none;
+  }
+  .nav-item:hover { background: var(--surface); color: var(--text); }
+  .nav-item.active {
+    background: var(--surface2);
+    color: var(--accent);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .nav-icon { font-size: 1rem; width: 20px; text-align: center; flex-shrink: 0; }
+  .sidebar-bottom { padding: 16px; border-top: 1px solid var(--border); }
+  .streak-badge {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .streak-fire { font-size: 1.3rem; }
+  .streak-num { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; color: var(--accent); line-height: 1; }
+  .streak-label { font-family: var(--font-mono); font-size: 0.6rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  /* ── TOPBAR ── */
+  .topbar-left { display: flex; align-items: center; gap: 16px; }
+  .page-title { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+  .btn-icon {
+    width: 34px; height: 34px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text2); font-size: 0.9rem; transition: all 0.15s;
+  }
+  .btn-icon:hover { background: var(--surface2); color: var(--text); }
+  .score-pill {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 20px; padding: 4px 12px;
+    font-family: var(--font-mono); font-size: 0.75rem;
+    color: var(--accent);
+  }
+  .level-select {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 5px 10px;
+    color: var(--text2); font-family: var(--font-mono);
+    font-size: 0.72rem; cursor: pointer; outline: none;
+  }
+
+  /* ── VIEWS ── */
+  .view { display: none; }
+  .view.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── SECTION HEADER ── */
+  .section-header { margin-bottom: 28px; }
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 2rem; font-weight: 700;
+    letter-spacing: -0.02em; line-height: 1.1;
+    color: var(--text);
+  }
+  .section-desc { color: var(--text2); font-size: 1rem; margin-top: 6px; }
+  .section-line {
+    width: 48px; height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    margin: 12px 0;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    position: relative; overflow: hidden;
+  }
+  .card-gold-border {
+    border-color: var(--accent3);
+    box-shadow: var(--glow);
+  }
+  .card-title {
+    font-family: var(--font-display);
+    font-size: 1.05rem; font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .card-subtitle {
+    font-size: 0.85rem; color: var(--text2);
+    font-family: var(--font-mono);
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 8px; padding: 10px 20px;
+    border-radius: var(--radius); cursor: pointer;
+    font-family: var(--font-display); font-size: 0.9rem; font-weight: 600;
+    transition: all 0.15s; border: none; user-select: none;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    color: var(--bg); box-shadow: 0 2px 12px rgba(200,169,110,0.25);
+  }
+  .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(200,169,110,0.35); }
+  .btn-secondary {
+    background: var(--surface2); color: var(--text);
+    border: 1px solid var(--border2);
+  }
+  .btn-secondary:hover { background: var(--bg3); border-color: var(--accent3); }
+  .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--surface); color: var(--text); }
+  .btn-success { background: var(--green); color: var(--bg); }
+  .btn-danger { background: var(--red); color: white; }
+  .btn-lg { padding: 14px 28px; font-size: 1rem; }
+  .btn-sm { padding: 6px 14px; font-size: 0.82rem; }
+
+  /* ── PIANO KEYBOARD ── */
+  .piano-container {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 20px 16px;
+    overflow-x: auto;
+  }
+  .piano-label-row {
+    display: flex; gap: 8px; align-items: center;
+    margin-bottom: 12px;
+  }
+  .piano-label { font-family: var(--font-mono); font-size: 0.65rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; }
+  .keyboard {
+    display: flex; position: relative;
+    height: 140px; width: fit-content;
+    user-select: none;
+  }
+  .white-key {
+    width: 36px; height: 140px;
+    background: var(--white-key);
+    border: 1px solid #bbb;
+    border-radius: 0 0 5px 5px;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.05s;
+    flex-shrink: 0;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 6px;
+  }
+  .white-key:hover { background: #e8e4de; }
+  .white-key.active, .white-key.pressed { background: var(--key-active) !important; box-shadow: inset 0 -4px 8px rgba(0,0,0,0.2); }
+  .white-key.in-scale { background: #ffe8c0; }
+  .white-key.highlighted { background: #ffd080; }
+  .key-note {
+    font-family: var(--font-mono); font-size: 0.6rem;
+    color: rgba(0,0,0,0.4); pointer-events: none;
+  }
+  .black-key {
+    width: 24px; height: 88px;
+    background: var(--black-key);
+    position: absolute;
+    top: 0; z-index: 2;
+    border-radius: 0 0 4px 4px;
+    cursor: pointer;
+    transition: background 0.05s;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 4px;
+  }
+  .black-key:hover { background: #3a3a48; }
+  .black-key.active, .black-key.pressed { background: var(--accent) !important; }
+  .black-key.in-scale { background: #6b4a20; }
+  .black-key.highlighted { background: #8b6a30; }
+  .black-key .key-note { color: rgba(255,255,255,0.3); }
+
+  /* ── ROMAN NUMERALS ── */
+  .chord-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .chord-chip {
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: var(--radius); padding: 8px 14px;
+    font-family: var(--font-mono); font-size: 0.85rem;
+    cursor: pointer; transition: all 0.15s;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+  .chord-chip:hover { border-color: var(--accent3); background: var(--bg3); }
+  .chord-chip.selected { border-color: var(--accent); background: rgba(200,169,110,0.1); color: var(--accent); }
+  .chord-chip.correct { border-color: var(--green); background: rgba(78,203,130,0.1); color: var(--green); }
+  .chord-chip.wrong { border-color: var(--red); background: rgba(224,90,90,0.1); color: var(--red); }
+  .chord-chip-name { font-size: 1.05rem; font-weight: 500; }
+  .chord-chip-qual { font-size: 0.65rem; color: var(--text3); }
+
+  /* ── STAFF NOTATION (CSS-based) ── */
+  .staff-container {
+    background: var(--surface2);
+    border-radius: var(--radius);
+    padding: 16px 24px;
+    overflow-x: auto;
+  }
+  .staff-svg { width: 100%; height: auto; min-height: 120px; }
+
+  /* ── PROGRESS / STATS ── */
+  .stat-row { display: flex; gap: 16px; margin-bottom: 20px; }
+  .stat-card {
+    flex: 1; background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 18px 20px;
+    position: relative;
+  }
+  .stat-num {
+    font-family: var(--font-display); font-size: 2rem;
+    font-weight: 700; color: var(--accent); line-height: 1;
+  }
+  .stat-label { font-family: var(--font-mono); font-size: 0.65rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 4px; }
+  .progress-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 8px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent3), var(--accent)); border-radius: 2px; transition: width 0.6s ease; }
+  .xp-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .xp-fill { height: 100%; background: linear-gradient(90deg, var(--purple), var(--blue)); border-radius: 3px; transition: width 0.8s ease; }
+
+  /* ── BADGE / FEEDBACK ── */
+  .feedback-box {
+    border-radius: var(--radius); padding: 12px 16px;
+    font-family: var(--font-mono); font-size: 0.82rem;
+    margin-top: 12px;
+  }
+  .feedback-correct { background: rgba(78,203,130,0.1); border: 1px solid rgba(78,203,130,0.3); color: var(--green); }
+  .feedback-wrong { background: rgba(224,90,90,0.1); border: 1px solid rgba(224,90,90,0.3); color: var(--red); }
+  .feedback-info { background: rgba(90,158,240,0.1); border: 1px solid rgba(90,158,240,0.3); color: var(--blue); }
+
+  /* ── TAG PILLS ── */
+  .tag { display: inline-block; padding: 3px 10px; border-radius: 20px; font-family: var(--font-mono); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; }
+  .tag-gold { background: rgba(200,169,110,0.15); color: var(--accent); border: 1px solid rgba(200,169,110,0.3); }
+  .tag-green { background: rgba(78,203,130,0.12); color: var(--green); border: 1px solid rgba(78,203,130,0.3); }
+  .tag-blue { background: rgba(90,158,240,0.12); color: var(--blue); border: 1px solid rgba(90,158,240,0.3); }
+  .tag-purple { background: rgba(155,127,232,0.12); color: var(--purple); border: 1px solid rgba(155,127,232,0.3); }
+
+  /* ── EXERCISE CARD ── */
+  .exercise-frame {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .exercise-header {
+    background: var(--bg3); border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .exercise-body { padding: 28px 24px; }
+  .exercise-question {
+    font-family: var(--font-display);
+    font-size: 1.5rem; font-weight: 600;
+    text-align: center; margin-bottom: 8px;
+  }
+  .exercise-sub { text-align: center; color: var(--text2); font-size: 0.9rem; margin-bottom: 24px; }
+
+  /* ── ANSWER GRID ── */
+  .answer-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .answer-btn {
+    padding: 14px 10px; border-radius: var(--radius);
+    background: var(--surface2); border: 1px solid var(--border2);
+    cursor: pointer; text-align: center; transition: all 0.15s;
+    font-family: var(--font-display); font-size: 1rem; font-weight: 600;
+    color: var(--text);
+  }
+  .answer-btn:hover { border-color: var(--accent3); background: var(--bg3); transform: translateY(-1px); }
+  .answer-btn.correct { border-color: var(--green) !important; background: rgba(78,203,130,0.15) !important; color: var(--green); }
+  .answer-btn.wrong { border-color: var(--red) !important; background: rgba(224,90,90,0.1) !important; color: var(--red); }
+  .answer-btn:disabled { cursor: default; transform: none; }
+
+  /* ── CADENCE CARDS ── */
+  .cadence-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    text-align: center; cursor: pointer;
+    transition: all 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .cadence-card::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, transparent 60%, rgba(200,169,110,0.05));
+    opacity: 0; transition: opacity 0.2s;
+  }
+  .cadence-card:hover::before { opacity: 1; }
+  .cadence-card:hover { border-color: var(--accent3); transform: translateY(-2px); box-shadow: var(--shadow); }
+  .cadence-card.selected { border-color: var(--accent); box-shadow: var(--glow); }
+  .cadence-name { font-family: var(--font-display); font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; }
+  .cadence-prog { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); margin-bottom: 8px; }
+  .cadence-desc { font-size: 0.82rem; color: var(--text2); }
+
+  /* ── CHORD VOICING DISPLAY ── */
+  .voicing-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+  .voicing-chip {
+    background: var(--surface2); border: 1px solid var(--border2);
+    border-radius: var(--radius); padding: 10px 16px;
+    cursor: pointer; transition: all 0.15s;
+    font-family: var(--font-display); font-size: 0.9rem; font-weight: 600;
+  }
+  .voicing-chip:hover { border-color: var(--accent3); }
+  .voicing-chip.active { border-color: var(--accent); background: rgba(200,169,110,0.1); color: var(--accent); }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* ── TOAST ── */
+  .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+  .toast {
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: var(--radius); padding: 12px 18px;
+    font-family: var(--font-mono); font-size: 0.78rem;
+    box-shadow: var(--shadow); animation: slideIn 0.25s ease;
+    max-width: 280px;
+  }
+  .toast.success { border-color: var(--green); color: var(--green); }
+  .toast.error { border-color: var(--red); color: var(--red); }
+  .toast.info { border-color: var(--blue); color: var(--blue); }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    z-index: 500; display: none;
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: var(--radius-lg); padding: 32px; max-width: 480px; width: 90%;
+    animation: scaleIn 0.2s ease;
+  }
+  @keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+  .modal-title { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; margin-bottom: 8px; }
+  .modal-score { font-family: var(--font-display); font-size: 3.5rem; font-weight: 800; color: var(--accent); text-align: center; margin: 20px 0 8px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 24px; justify-content: flex-end; }
+
+  /* ── DIVIDER ── */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; }
+    .answer-grid { grid-template-columns: repeat(2, 1fr); }
+    .stat-row { flex-wrap: wrap; }
+  }
+  @media (max-width: 600px) {
+    .grid-2, .grid-3, .grid-4, .answer-grid { grid-template-columns: 1fr; }
+    .content { padding: 20px 16px 40px; }
+  }
+
+  /* ── HOME SPECIFIC ── */
+  .hero-greeting {
+    font-family: var(--font-display); font-size: 2.4rem; font-weight: 700;
+    letter-spacing: -0.02em; line-height: 1.15;
+  }
+  .hero-greeting em { font-style: italic; color: var(--accent); }
+  .module-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 20px;
+    cursor: pointer; transition: all 0.2s;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .module-card:hover { border-color: var(--accent3); transform: translateY(-2px); box-shadow: var(--shadow); }
+  .module-icon { font-size: 1.8rem; }
+  .module-title { font-family: var(--font-display); font-size: 1rem; font-weight: 700; }
+  .module-desc { font-size: 0.82rem; color: var(--text2); line-height: 1.5; }
+
+  /* ── INTERVAL DISPLAY ── */
+  .interval-note {
+    display: inline-block; width: 44px; height: 44px;
+    border-radius: 50%; border: 2px solid var(--border2);
+    font-family: var(--font-display); font-size: 0.9rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .interval-note:hover { border-color: var(--accent); }
+  .interval-note.lit { border-color: var(--accent); background: rgba(200,169,110,0.15); color: var(--accent); }
+  .interval-note.root { border-color: var(--blue); background: rgba(90,158,240,0.15); color: var(--blue); }
+
+  /* ── CHART BARS ── */
+  .mini-chart { display: flex; gap: 4px; align-items: flex-end; height: 56px; }
+  .chart-bar { flex: 1; background: var(--border); border-radius: 2px 2px 0 0; min-height: 4px; transition: height 0.5s ease; position: relative; }
+  .chart-bar.accent { background: linear-gradient(180deg, var(--accent), var(--accent3)); }
+
+  /* ── ANIMATION UTILITIES ── */
+  .pulse { animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+  .spin { animation: spin 1s linear infinite; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  .bounce { animation: bounce 0.5s ease; }
+  @keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-title">Harmonia</div>
+      <div class="logo-sub">Theory Trainer</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section"><span class="nav-section-label">Overview</span></div>
+      <div class="nav-item active" data-view="home"><span class="nav-icon">◈</span> Dashboard</div>
+      <div class="nav-item" data-view="stats"><span class="nav-icon">◉</span> Progress</div>
+      <div class="nav-section"><span class="nav-section-label">Training</span></div>
+      <div class="nav-item" data-view="scale-trainer"><span class="nav-icon">♩</span> Scale Degrees</div>
+      <div class="nav-item" data-view="cadence"><span class="nav-icon">♫</span> Cadences</div>
+      <div class="nav-item" data-view="analysis"><span class="nav-icon">𝄞</span> Harmonic Analysis</div>
+      <div class="nav-item" data-view="voicing"><span class="nav-icon">♪</span> Chord Voicings</div>
+      <div class="nav-item" data-view="progression"><span class="nav-icon">∿</span> Progressions</div>
+      <div class="nav-section"><span class="nav-section-label">Tools</span></div>
+      <div class="nav-item" data-view="piano"><span class="nav-icon">⊟</span> Free Piano</div>
+      <div class="nav-item" data-view="reference"><span class="nav-icon">◧</span> Reference</div>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="streak-badge">
+        <div class="streak-fire">🔥</div>
+        <div>
+          <div class="streak-num" id="streak-display">0</div>
+          <div class="streak-label">Day Streak</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="page-title" id="page-title">Dashboard</span>
+      </div>
+      <div class="topbar-right">
+        <select class="level-select" id="difficulty">
+          <option value="beginner">Beginner</option>
+          <option value="intermediate" selected>Intermediate</option>
+          <option value="advanced">Advanced</option>
+        </select>
+        <div class="score-pill">✦ <span id="score-display">0</span> XP</div>
+        <button class="btn-icon" id="theme-toggle" title="Toggle theme">◑</button>
+        <button class="btn-icon" id="sound-toggle" title="Toggle sound">♪</button>
+      </div>
+    </header>
+
+    <!-- CONTENT -->
+    <main class="content">
+
+      <!-- ══════════════════ HOME ══════════════════ -->
+      <div class="view active" id="view-home">
+        <div style="margin-bottom:32px">
+          <div class="hero-greeting">Good day,<br><em>let's train your ear.</em></div>
+          <p style="color:var(--text2);margin-top:10px;font-size:0.95rem">Your daily exercises are ready. Keep your streak going!</p>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat-card">
+            <div class="stat-num" id="total-correct">0</div>
+            <div class="stat-label">Total Correct</div>
+            <div class="progress-bar" style="margin-top:10px"><div class="progress-fill" id="acc-bar" style="width:0%"></div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="accuracy-pct">–</div>
+            <div class="stat-label">Accuracy</div>
+            <div class="progress-bar" style="margin-top:10px"><div class="progress-fill" id="pct-bar" style="width:0%"></div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="sessions-done">0</div>
+            <div class="stat-label">Exercises Done</div>
+          </div>
+          <div class="stat-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
+              <div>
+                <div class="stat-num" id="xp-display">0</div>
+                <div class="stat-label">XP Level <span id="xp-level">1</span></div>
+              </div>
+              <span class="tag tag-gold">Lvl <span id="xp-level-badge">1</span></span>
+            </div>
+            <div class="xp-bar"><div class="xp-fill" id="xp-bar" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between">
+          <div style="font-family:var(--font-display);font-size:1.1rem;font-weight:600">Training Modules</div>
+          <span class="tag tag-green">Daily Exercises Active</span>
+        </div>
+        <div class="grid-3" style="margin-bottom:28px">
+          <div class="module-card" onclick="navigate('scale-trainer')">
+            <div class="module-icon">𝄞</div>
+            <div class="module-title">Scale Degrees</div>
+            <div class="module-desc">Identify and build chords within a key. Master Roman numeral analysis.</div>
+            <span class="tag tag-gold">Core Skill</span>
+          </div>
+          <div class="module-card" onclick="navigate('cadence')">
+            <div class="module-icon">♫</div>
+            <div class="module-title">Cadence Recognition</div>
+            <div class="module-desc">Train authentic, plagal, half, and deceptive cadences by ear and sight.</div>
+            <span class="tag tag-blue">Ear Training</span>
+          </div>
+          <div class="module-card" onclick="navigate('analysis')">
+            <div class="module-icon">◎</div>
+            <div class="module-title">Harmonic Analysis</div>
+            <div class="module-desc">Analyze progressions, detect secondary dominants and modulations.</div>
+            <span class="tag tag-purple">Advanced</span>
+          </div>
+          <div class="module-card" onclick="navigate('voicing')">
+            <div class="module-icon">♬</div>
+            <div class="module-title">Chord Voicings</div>
+            <div class="module-desc">Root position, inversions, closed/open voicings, drop-2 and drop-3.</div>
+            <span class="tag tag-gold">Piano Skills</span>
+          </div>
+          <div class="module-card" onclick="navigate('progression')">
+            <div class="module-icon">∿</div>
+            <div class="module-title">Progression Trainer</div>
+            <div class="module-desc">ii–V–I, circle of fifths, and common pop/jazz progressions.</div>
+            <span class="tag tag-blue">Jazz</span>
+          </div>
+          <div class="module-card" onclick="navigate('piano')">
+            <div class="module-icon">⊟</div>
+            <div class="module-title">Free Piano</div>
+            <div class="module-desc">Play freely. Real-time chord and scale detection. MIDI-ready.</div>
+            <span class="tag tag-green">Explore</span>
+          </div>
+        </div>
+
+        <!-- Daily Challenge -->
+        <div class="card card-gold-border" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px">
+          <div>
+            <div style="font-family:var(--font-mono);font-size:0.62rem;color:var(--accent);text-transform:uppercase;letter-spacing:0.15em;margin-bottom:6px">Today's Challenge</div>
+            <div style="font-family:var(--font-display);font-size:1.2rem;font-weight:700">Identify 10 Scale Degrees — C Major</div>
+            <div style="font-size:0.85rem;color:var(--text2);margin-top:4px">Beat your personal best of <strong style="color:var(--text)">8/10</strong></div>
+          </div>
+          <button class="btn btn-primary btn-lg" onclick="navigate('scale-trainer')">Start Challenge →</button>
+        </div>
+      </div>
+
+      <!-- ══════════════════ SCALE DEGREE TRAINER ══════════════════ -->
+      <div class="view" id="view-scale-trainer">
+        <div class="section-header">
+          <div class="section-title">Scale Degree Trainer</div>
+          <div class="section-line"></div>
+          <div class="section-desc">Identify scale degrees, build chords, and recognize secondary dominants.</div>
+        </div>
+
+        <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+          <button class="btn btn-secondary" id="mode-identify" onclick="setScaleMode('identify')">Identify Degree</button>
+          <button class="btn btn-secondary" id="mode-build" onclick="setScaleMode('build')">Build Chord</button>
+          <button class="btn btn-secondary" id="mode-secondary" onclick="setScaleMode('secondary')">Secondary Dominants</button>
+        </div>
+
+        <div class="exercise-frame">
+          <div class="exercise-header">
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="tag tag-gold" id="scale-key-tag">Key: C Major</span>
+              <span class="tag tag-blue" id="scale-mode-tag">Mode: Identify</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text3)">Score: <span id="scale-score">0</span>/<span id="scale-total">0</span></span>
+              <button class="btn btn-sm btn-ghost" onclick="newScaleExercise()">↺ New</button>
+              <button class="btn btn-sm btn-primary" onclick="playScaleChord()">▶ Play</button>
+            </div>
+          </div>
+          <div class="exercise-body">
+            <div class="exercise-question" id="scale-question">What is the chord built on the <strong>5th degree</strong> of C Major?</div>
+            <div class="exercise-sub" id="scale-sub">Select the correct Roman numeral below</div>
+
+            <div style="margin:20px 0">
+              <div class="piano-container">
+                <div class="piano-label-row">
+                  <span class="piano-label">Keyboard — highlighted notes are in key</span>
+                  <button class="btn btn-sm btn-ghost" style="margin-left:auto" onclick="playScaleNotes()">Play Scale</button>
+                </div>
+                <div id="scale-keyboard"></div>
+              </div>
+            </div>
+
+            <div class="answer-grid" id="scale-answers"></div>
+            <div class="feedback-box" id="scale-feedback" style="display:none"></div>
+
+            <div style="margin-top:20px;display:flex;gap:10px;justify-content:center">
+              <button class="btn btn-secondary" onclick="newScaleExercise()">Next Exercise →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scale Reference -->
+        <div style="margin-top:20px">
+          <div class="card">
+            <div class="card-title" style="margin-bottom:12px">Scale Degree Reference</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap" id="scale-ref-pills"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════ CADENCE ══════════════════ -->
+      <div class="view" id="view-cadence">
+        <div class="section-header">
+          <div class="section-title">Cadence Recognition</div>
+          <div class="section-line"></div>
+          <div class="section-desc">Train your ear to recognize and build the four fundamental cadence types.</div>
+        </div>
+
+        <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+          <button class="btn btn-secondary" id="cad-mode-learn" onclick="setCadenceMode('learn')">Study Mode</button>
+          <button class="btn btn-secondary" id="cad-mode-quiz" onclick="setCadenceMode('quiz')">Ear Training</button>
+          <button class="btn btn-secondary" id="cad-mode-build" onclick="setCadenceMode('build')">Build It</button>
+        </div>
+
+        <!-- STUDY MODE -->
+        <div id="cadence-study">
+          <div class="grid-2" style="margin-bottom:20px">
+            <div class="cadence-card" onclick="playCadence('authentic')">
+              <div style="font-size:1.5rem;margin-bottom:8px">𝄐</div>
+              <div class="cadence-name">Authentic Cadence</div>
+              <div class="cadence-prog">V → I</div>
+              <div class="cadence-desc">The strongest sense of resolution. Dominant to tonic.</div>
+              <div style="margin-top:12px;display:flex;gap:6px;justify-content:center">
+                <span class="tag tag-gold">Perfect (PAC)</span>
+                <span class="tag tag-blue">Imperfect (IAC)</span>
+              </div>
+            </div>
+            <div class="cadence-card" onclick="playCadence('plagal')">
+              <div style="font-size:1.5rem;margin-bottom:8px">♩</div>
+              <div class="cadence-name">Plagal Cadence</div>
+              <div class="cadence-prog">IV → I</div>
+              <div class="cadence-desc">The "Amen" cadence. Soft, hymn-like resolution.</div>
+              <div style="margin-top:12px"><span class="tag tag-green">Subdominant → Tonic</span></div>
+            </div>
+            <div class="cadence-card" onclick="playCadence('half')">
+              <div style="font-size:1.5rem;margin-bottom:8px">♫</div>
+              <div class="cadence-name">Half Cadence</div>
+              <div class="cadence-prog">? → V</div>
+              <div class="cadence-desc">Ends on dominant — creates tension, demands continuation.</div>
+              <div style="margin-top:12px"><span class="tag tag-purple">Open / Inconclusive</span></div>
+            </div>
+            <div class="cadence-card" onclick="playCadence('deceptive')">
+              <div style="font-size:1.5rem;margin-bottom:8px">↯</div>
+              <div class="cadence-name">Deceptive Cadence</div>
+              <div class="cadence-prog">V → vi</div>
+              <div class="cadence-desc">Expects I, gets vi instead. Surprise and continuation.</div>
+              <div style="margin-top:12px"><span class="tag tag-gold">Interrupted / False</span></div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:20px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+              <div class="card-title">Play & Visualize</div>
+              <div style="display:flex;gap:8px">
+                <select id="cadence-key-select" class="level-select" onchange="updateCadenceKey()">
+                  <option>C</option><option>G</option><option>D</option><option>A</option>
+                  <option>E</option><option>F</option><option>Bb</option><option>Eb</option>
+                  <option>Ab</option><option>Db</option><option>F#</option><option>B</option>
+                </select>
+                <select id="cadence-type-select" class="level-select">
+                  <option value="authentic">Authentic V→I</option>
+                  <option value="plagal">Plagal IV→I</option>
+                  <option value="half">Half I→V</option>
+                  <option value="deceptive">Deceptive V→vi</option>
+                </select>
+                <button class="btn btn-primary" onclick="playCadenceSelected()">▶ Play Cadence</button>
+              </div>
+            </div>
+            <div class="piano-container">
+              <div class="piano-label-row">
+                <span class="piano-label" id="cadence-piano-label">Click play to hear and see the cadence</span>
+              </div>
+              <div id="cadence-keyboard"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- EAR TRAINING QUIZ -->
+        <div id="cadence-quiz" style="display:none">
+          <div class="exercise-frame">
+            <div class="exercise-header">
+              <span class="tag tag-blue">Ear Training Mode</span>
+              <div style="display:flex;gap:8px;align-items:center">
+                <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text3)">Score: <span id="cad-score">0</span>/<span id="cad-total">0</span></span>
+                <button class="btn btn-sm btn-primary" onclick="playCadenceQuiz()">▶ Play Again</button>
+              </div>
+            </div>
+            <div class="exercise-body">
+              <div class="exercise-question">Listen and identify the cadence</div>
+              <div class="exercise-sub">Press play, then select what you hear</div>
+              <div class="grid-2" style="margin-top:24px" id="cadence-quiz-answers"></div>
+              <div class="feedback-box" id="cadence-feedback" style="display:none"></div>
+              <div style="margin-top:16px;text-align:center">
+                <button class="btn btn-secondary" onclick="newCadenceQuiz()">Next →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════ ANALYSIS ══════════════════ -->
+      <div class="view" id="view-analysis">
+        <div class="section-header">
+          <div class="section-title">Harmonic Analysis</div>
+          <div class="section-line"></div>
+          <div class="section-desc">Analyze progressions, write Roman numeral analysis, detect secondary dominants and modulations.</div>
+        </div>
+
+        <div class="exercise-frame">
+          <div class="exercise-header">
+            <div style="display:flex;gap:8px;align-items:center">
+              <span class="tag tag-purple" id="analysis-key-tag">Key: C Major</span>
+              <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text3)" id="analysis-prog-display">I – IV – V – I</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-sm btn-ghost" onclick="newAnalysisExercise()">↺ New Progression</button>
+              <button class="btn btn-sm btn-primary" onclick="playAnalysisProgression()">▶ Play All</button>
+            </div>
+          </div>
+          <div class="exercise-body">
+            <div style="margin-bottom:20px">
+              <div style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text3);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.1em">Progression — click each chord to hear it</div>
+              <div style="display:flex;gap:12px;flex-wrap:wrap" id="analysis-chords-display"></div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div style="margin-bottom:16px">
+              <div style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text3);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.1em">Your Roman Numeral Analysis</div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap" id="analysis-input-row"></div>
+            </div>
+
+            <div id="analysis-feedback-area"></div>
+
+            <div style="margin-top:16px;display:flex;gap:10px">
+              <button class="btn btn-primary" onclick="checkAnalysis()">Check Analysis</button>
+              <button class="btn btn-secondary" onclick="showAnalysisAnswer()">Show Answer</button>
+              <button class="btn btn-ghost" onclick="playAnalysisProgression()">▶ Hear Again</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:20px" id="analysis-explanation" style="display:none">
+          <div class="card-title" style="margin-bottom:10px">Harmonic Explanation</div>
+          <div id="analysis-exp-text" style="color:var(--text2);line-height:1.7;font-size:0.95rem"></div>
+        </div>
+      </div>
+
+      <!-- ══════════════════ CHORD VOICING ══════════════════ -->
+      <div class="view" id="view-voicing">
+        <div class="section-header">
+          <div class="section-title">Chord Voicing Trainer</div>
+          <div class="section-line"></div>
+          <div class="section-desc">Master chord inversions, closed/open voicings, drop-2, and drop-3 arrangements.</div>
+        </div>
+
+        <div class="grid-2" style="gap:20px">
+          <div>
+            <div class="card" style="margin-bottom:16px">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+                <div class="card-title">Select Chord</div>
+                <button class="btn btn-sm btn-ghost" onclick="randomVoicingChord()">↺ Random</button>
+              </div>
+              <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+                <select class="level-select" id="voicing-root" onchange="updateVoicing()" style="padding:8px 12px">
+                  <option>C</option><option>C#</option><option>D</option><option>Eb</option>
+                  <option>E</option><option>F</option><option>F#</option><option>G</option>
+                  <option>Ab</option><option>A</option><option>Bb</option><option>B</option>
+                </select>
+                <select class="level-select" id="voicing-quality" onchange="updateVoicing()" style="padding:8px 12px">
+                  <option value="maj">Major</option>
+                  <option value="min">Minor</option>
+                  <option value="dom7">Dom 7th</option>
+                  <option value="maj7">Major 7th</option>
+                  <option value="min7">Minor 7th</option>
+                  <option value="dim">Diminished</option>
+                  <option value="aug">Augmented</option>
+                  <option value="dim7">Dim 7th</option>
+                  <option value="halfdim">Half-Dim (ø)</option>
+                </select>
+              </div>
+              <div style="margin-bottom:12px">
+                <div style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text3);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.1em">Voicing Type</div>
+                <div class="voicing-row" id="voicing-type-btns"></div>
+              </div>
+              <div style="margin-bottom:12px">
+                <div style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text3);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.1em">Inversion</div>
+                <div class="voicing-row" id="voicing-inversion-btns"></div>
+              </div>
+              <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="playVoicing()">▶ Play Voicing</button>
+            </div>
+
+            <!-- Chord Info -->
+            <div class="card">
+              <div class="card-title" id="voicing-chord-name" style="font-size:1.4rem;color:var(--accent);margin-bottom:8px">C Major</div>
+              <div id="voicing-notes-display" style="font-family:var(--font-mono);font-size:0.9rem;color:var(--text2);margin-bottom:10px">C – E – G</div>
+              <div id="voicing-intervals-display" style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text3)">Root – M3 – P5</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="card" style="margin-bottom:16px">
+              <div class="card-title" style="margin-bottom:14px">Piano Visualization</div>
+              <div class="piano-container">
+                <div id="voicing-keyboard"></div>
+              </div>
+            </div>
+
+            <!-- Voicing Quiz -->
+            <div class="card card-gold-border">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+                <div class="card-title">Quick Quiz</div>
+                <button class="btn btn-sm btn-ghost" onclick="newVoicingQuiz()">↺ New</button>
+              </div>
+              <div style="font-family:var(--font-display);font-size:1rem;font-weight:600;margin-bottom:4px" id="voicing-quiz-q">What inversion is this voicing?</div>
+              <div style="font-family:var(--font-mono);font-size:0.8rem;color:var(--accent);margin-bottom:14px" id="voicing-quiz-chord">Cmaj7: E – G – B – C</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap" id="voicing-quiz-answers"></div>
+              <div class="feedback-box" id="voicing-quiz-feedback" style="display:none;margin-top:10px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════ PROGRESSION ══════════════════ -->
+      <div class="view" id="view-progression">
+        <div class="section-header">
+          <div class="section-title">Progression Trainer</div>
+          <div class="section-line"></div>
+          <div class="section-desc">Practice and identify common harmonic progressions.</div>
+        </div>
+
+        <div class="grid-2" style="gap:20px;margin-bottom:20px">
+          <div>
+            <div class="card" style="margin-bottom:16px">
+              <div class="card-title" style="margin-bottom:14px">Common Progressions</div>
+              <div style="display:flex;flex-direction:column;gap:8px" id="progression-list"></div>
+            </div>
+          </div>
+          <div>
+            <div class="exercise-frame">
+              <div class="exercise-header">
+                <span class="tag tag-blue">Complete The Progression</span>
+                <button class="btn btn-sm btn-primary" onclick="playProgressionQuiz()">▶ Play</button>
+              </div>
+              <div class="exercise-body">
+                <div class="exercise-question" id="prog-question">What chord completes this progression?</div>
+                <div class="exercise-sub" id="prog-sub" style="margin-bottom:16px">In C Major: I – vi – IV – ?</div>
+                <div class="answer-grid" id="prog-answers" style="grid-template-columns:repeat(2,1fr)"></div>
+                <div class="feedback-box" id="prog-feedback" style="display:none"></div>
+                <div style="margin-top:14px;text-align:center">
+                  <button class="btn btn-secondary" onclick="newProgressionQuiz()">Next →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Circle of Fifths -->
+        <div class="card">
+          <div class="card-title" style="margin-bottom:14px">Circle of Fifths</div>
+          <div style="display:flex;justify-content:center">
+            <svg id="circle-of-fifths" viewBox="0 0 420 420" width="380" height="380" style="max-width:100%"></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════ FREE PIANO ══════════════════ -->
+      <div class="view" id="view-piano">
+        <div class="section-header">
+          <div class="section-title">Free Piano</div>
+          <div class="section-line"></div>
+          <div class="section-desc">Play freely. Real-time chord and scale detection. Use keyboard shortcuts or click the keys.</div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="piano-container">
+            <div class="piano-label-row">
+              <span class="piano-label">Click keys or use keyboard: A S D F G H J = white keys, W E T Y U = black keys</span>
+              <button class="btn btn-sm btn-ghost" onclick="clearPiano()" style="margin-left:auto">Clear</button>
+              <button class="btn btn-sm btn-primary" onclick="playPressedNotes()">▶ Play Chord</button>
+            </div>
+            <div id="free-keyboard"></div>
+          </div>
+        </div>
+
+        <div class="grid-3" style="gap:16px">
+          <div class="card">
+            <div class="card-title" style="margin-bottom:8px">Detected Notes</div>
+            <div id="detected-notes" style="font-family:var(--font-mono);font-size:1.1rem;color:var(--accent);min-height:28px">—</div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:8px">Chord Analysis</div>
+            <div id="detected-chord" style="font-family:var(--font-display);font-size:1.2rem;font-weight:700;color:var(--accent);min-height:28px">—</div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:8px">Possible Scales</div>
+            <div id="detected-scale" style="font-family:var(--font-mono);font-size:0.8rem;color:var(--text2);min-height:28px">—</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <div class="card-title" style="margin-bottom:12px">Keyboard Shortcuts</div>
+          <div style="display:flex;gap:16px;flex-wrap:wrap">
+            <div style="font-family:var(--font-mono);font-size:0.78rem;color:var(--text2)">
+              <span style="color:var(--text)">White keys:</span> A S D F G H J K L<br>
+              <span style="color:var(--text)">Black keys:</span> W E T Y U O P
+            </div>
+            <div style="font-family:var(--font-mono);font-size:0.78rem;color:var(--text2)">
+              <span style="color:var(--text)">Octave down:</span> Z<br>
+              <span style="color:var(--text)">Octave up:</span> X
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════ REFERENCE ══════════════════ -->
+      <div class="view" id="view-reference">
+        <div class="section-header">
+          <div class="section-title">Theory Reference</div>
+          <div class="section-line"></div>
+          <div class="section-desc">Quick reference for scales, chords, intervals, and harmonic functions.</div>
+        </div>
+
+        <div class="grid-2" style="gap:20px">
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px">Diatonic Chords — All Keys</div>
+            <select class="level-select" id="ref-key" onchange="updateReference()" style="margin-bottom:14px;padding:8px 12px">
+              <option>C</option><option>G</option><option>D</option><option>A</option><option>E</option>
+              <option>B</option><option>F#</option><option>F</option><option>Bb</option><option>Eb</option><option>Ab</option><option>Db</option>
+            </select>
+            <div id="ref-diatonic-chords"></div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px">Interval Names</div>
+            <div id="ref-intervals"></div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px">Chord Formulas</div>
+            <div id="ref-chord-formulas"></div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px">Secondary Dominants</div>
+            <div id="ref-secondary-dom"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════ STATS ══════════════════ -->
+      <div class="view" id="view-stats">
+        <div class="section-header">
+          <div class="section-title">Your Progress</div>
+          <div class="section-line"></div>
+          <div class="section-desc">Track your training history and performance across all modules.</div>
+        </div>
+
+        <div class="stat-row" style="margin-bottom:24px">
+          <div class="stat-card">
+            <div class="stat-num" id="stats-total">0</div>
+            <div class="stat-label">Total Questions</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="stats-correct">0</div>
+            <div class="stat-label">Correct Answers</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="stats-acc">–</div>
+            <div class="stat-label">Overall Accuracy</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-num" id="stats-xp">0</div>
+            <div class="stat-label">Total XP</div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="gap:20px">
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px">Performance by Module</div>
+            <div id="module-stats"></div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:14px">Weekly Activity</div>
+            <div style="display:flex;gap:6px;align-items:flex-end;height:80px;margin-top:8px" id="weekly-chart"></div>
+            <div style="display:flex;gap:6px;margin-top:6px" id="weekly-labels"></div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Score modal -->
+<div class="modal-overlay" id="score-modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Exercise Complete!</div>
+    <div class="modal-score" id="modal-score">8/10</div>
+    <p style="text-align:center;color:var(--text2);font-size:0.9rem" id="modal-msg">Great work! Keep practicing.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Close</button>
+      <button class="btn btn-primary" onclick="closeModal();newScaleExercise()">Play Again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// MUSIC THEORY DATA
+// ═══════════════════════════════════════════════════════
+
+const NOTES = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const NOTE_ALIASES = {'Db':'C#','D#':'Eb','Gb':'F#','G#':'Ab','A#':'Bb'};
+const ENHARMONIC = {'C#':'Db','Eb':'D#','F#':'Gb','Ab':'G#','Bb':'A#'};
+
+const MAJOR_SCALE = [0,2,4,5,7,9,11];
+const MINOR_SCALE = [0,2,3,5,7,8,10];
+
+const SCALE_DEGREE_NAMES = ['I','ii','iii','IV','V','vi','vii°'];
+const SCALE_DEGREE_NAMES_MINOR = ['i','ii°','III','iv','V','VI','VII'];
+const SCALE_DEGREE_QUALS = ['Major','Minor','Minor','Major','Major','Minor','Diminished'];
+const SCALE_DEGREE_QUALS_MINOR = ['Minor','Diminished','Major','Minor','Major','Major','Major'];
+
+// Chord intervals: [root, 3rd, 5th, (7th)]
+const CHORD_FORMULAS = {
+  maj: [0,4,7], min: [0,3,7], dom7: [0,4,7,10],
+  maj7: [0,4,7,11], min7: [0,3,7,10], dim: [0,3,6],
+  aug: [0,4,8], dim7: [0,3,6,9], halfdim: [0,3,6,10],
+  sus2: [0,2,7], sus4: [0,5,7]
+};
+
+const CHORD_NAMES = {
+  maj:'Major', min:'Minor', dom7:'Dom 7th', maj7:'Major 7th',
+  min7:'Minor 7th', dim:'Diminished', aug:'Augmented',
+  dim7:'Dim 7th', halfdim:'Half-Dim'
+};
+
+const CHORD_SYMBOLS = { maj:'', min:'m', dom7:'7', maj7:'maj7', min7:'m7', dim:'°', aug:'+', dim7:'°7', halfdim:'ø7' };
+
+// Cadence definitions
+const CADENCES = {
+  authentic: { name:'Authentic', prog:'V → I', degrees:[4,0], desc:'Dominant to Tonic — strongest resolution' },
+  plagal: { name:'Plagal', prog:'IV → I', degrees:[3,0], desc:'Subdominant to Tonic — "Amen" cadence' },
+  half: { name:'Half', prog:'I → V', degrees:[0,4], desc:'Tonic to Dominant — open, inconclusive' },
+  deceptive: { name:'Deceptive', prog:'V → vi', degrees:[4,5], desc:'Dominant to Submediant — surprise resolution' }
+};
+
+// Common progressions
+const PROGRESSIONS = [
+  { name:'ii–V–I (Jazz)', degrees:[1,4,0], genre:'jazz' },
+  { name:'I–V–vi–IV (Pop)', degrees:[0,4,5,3], genre:'pop' },
+  { name:'I–IV–V–I (Classic)', degrees:[0,3,4,0], genre:'classical' },
+  { name:'I–vi–IV–V (50s)', degrees:[0,5,3,4], genre:'pop' },
+  { name:'iii–vi–ii–V', degrees:[2,5,1,4], genre:'jazz' },
+  { name:'I–V–vi–iii–IV', degrees:[0,4,5,2,3], genre:'pop' },
+  { name:'vi–IV–I–V (Minor feel)', degrees:[5,3,0,4], genre:'pop' },
+  { name:'I–IV–vi–V', degrees:[0,3,5,4], genre:'pop' },
+];
+
+const INTERVALS = [
+  {semi:0, name:'Unison', abbr:'P1'},
+  {semi:1, name:'Minor 2nd', abbr:'m2'},
+  {semi:2, name:'Major 2nd', abbr:'M2'},
+  {semi:3, name:'Minor 3rd', abbr:'m3'},
+  {semi:4, name:'Major 3rd', abbr:'M3'},
+  {semi:5, name:'Perfect 4th', abbr:'P4'},
+  {semi:6, name:'Tritone', abbr:'TT'},
+  {semi:7, name:'Perfect 5th', abbr:'P5'},
+  {semi:8, name:'Minor 6th', abbr:'m6'},
+  {semi:9, name:'Major 6th', abbr:'M6'},
+  {semi:10, name:'Minor 7th', abbr:'m7'},
+  {semi:11, name:'Major 7th', abbr:'M7'},
+  {semi:12, name:'Octave', abbr:'P8'},
+];
+
+// ═══════════════════════════════════════════════════════
+// APP STATE
+// ═══════════════════════════════════════════════════════
+const state = {
+  score: 0, streak: 0, totalCorrect: 0, totalAttempts: 0,
+  soundOn: true, theme: 'dark',
+  currentKey: 'C', isMinor: false,
+  scaleMode: 'identify', scaleScore: 0, scaleTotal: 0,
+  cadenceMode: 'learn', cadScore: 0, cadTotal: 0,
+  currentCadenceAnswer: 'authentic',
+  currentAnalysis: null, analysisAnswers: [],
+  currentVoicing: { root:'C', quality:'maj', type:'closed', inversion:0 },
+  currentProgQuiz: null, progScore: 0, progTotal: 0,
+  freePressedNotes: new Set(),
+  freeOctave: 4,
+  moduleStats: { scale:{ correct:0, total:0 }, cadence:{ correct:0, total:0 }, analysis:{ correct:0, total:0 }, voicing:{ correct:0, total:0 }, progression:{ correct:0, total:0 } },
+  voicingQuiz: null,
+};
+
+// Load from localStorage
+function loadState() {
+  try {
+    const saved = localStorage.getItem('harmonia_state');
+    if (saved) {
+      const s = JSON.parse(saved);
+      Object.assign(state, s);
+      state.freePressedNotes = new Set();
+    }
+  } catch(e) {}
+}
+
+function saveState() {
+  try {
+    const toSave = {...state, freePressedNotes: []};
+    localStorage.setItem('harmonia_state', JSON.stringify(toSave));
+  } catch(e) {}
+}
+
+loadState();
+
+// ═══════════════════════════════════════════════════════
+// AUDIO ENGINE (Tone.js)
+// ═══════════════════════════════════════════════════════
+let synth = null;
+
+function initAudio() {
+  if (synth) return;
+  synth = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: 'triangle' },
+    envelope: { attack: 0.04, decay: 0.3, sustain: 0.4, release: 1.2 },
+    volume: -6
+  }).toDestination();
+}
+
+function noteToFreq(note, octave=4) {
+  const idx = NOTES.indexOf(note);
+  if (idx === -1) return 440;
+  return Tone.Frequency(`${note}${octave}`).toFrequency();
+}
+
+function noteToToneStr(note, octave=4) {
+  // Tone.js wants C4, Eb4, F#3, etc.
+  let n = note.replace('b','b');
+  if (n === 'C#') n = 'Db';
+  if (n === 'F#') n = 'Gb';
+  if (n === 'Ab') n = 'Ab';
+  if (n === 'Bb') n = 'Bb';
+  if (n === 'Eb') n = 'Eb';
+  return `${n}${octave}`;
+}
+
+async function playNotes(notes, octaves, duration='0.7') {
+  if (!state.soundOn) return;
+  try {
+    await Tone.start();
+    initAudio();
+    const toneNotes = notes.map((n,i) => noteToToneStr(n, octaves ? octaves[i] : 4));
+    synth.triggerAttackRelease(toneNotes, duration);
+  } catch(e) { console.warn('Audio error:', e); }
+}
+
+async function playNoteSeq(notesList, delay=0.5) {
+  if (!state.soundOn) return;
+  try {
+    await Tone.start();
+    initAudio();
+    let t = Tone.now();
+    notesList.forEach(({ notes, octaves }) => {
+      const toneNotes = notes.map((n,i) => noteToToneStr(n, octaves?.[i] ?? 4));
+      synth.triggerAttackRelease(toneNotes, '0.7', t);
+      t += delay;
+    });
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════
+// MUSIC THEORY HELPERS
+// ═══════════════════════════════════════════════════════
+function getScaleNotes(root, isMinor=false) {
+  const rootIdx = NOTES.indexOf(root);
+  const pattern = isMinor ? MINOR_SCALE : MAJOR_SCALE;
+  return pattern.map(s => NOTES[(rootIdx + s) % 12]);
+}
+
+function getChordNotes(root, quality) {
+  const rootIdx = NOTES.indexOf(root);
+  const intervals = CHORD_FORMULAS[quality] || CHORD_FORMULAS.maj;
+  return intervals.map(s => NOTES[(rootIdx + s) % 12]);
+}
+
+function getDiatonicChord(key, degree, isMinor=false) {
+  const scale = getScaleNotes(key, isMinor);
+  const root = scale[degree];
+  const qualities = isMinor
+    ? ['min','halfdim','maj','min','maj','maj','maj']
+    : ['maj','min','min','maj','maj','min','dim'];
+  return { root, quality: qualities[degree], notes: getChordNotes(root, qualities[degree]) };
+}
+
+function getChordName(root, quality) {
+  return `${root}${CHORD_SYMBOLS[quality] || ''}`;
+}
+
+function applyInversion(notes, inv) {
+  const n = [...notes];
+  for (let i=0; i<inv; i++) { const f = n.shift(); n.push(f); }
+  return n;
+}
+
+function getOctavesForVoicing(notes, inv, type) {
+  // Assign octaves so voicing sounds reasonable
+  let baseOct = 4;
+  const octaves = notes.map((_,i) => baseOct + Math.floor(i/notes.length));
+  // Root pos: all start oct 4
+  const noteIdxs = notes.map(n => NOTES.indexOf(n));
+  const octs = [4];
+  for (let i=1;i<notes.length;i++) {
+    let o = octs[i-1];
+    if (noteIdxs[i] <= noteIdxs[i-1]) o++;
+    octs.push(o);
+  }
+  return octs;
+}
+
+function detectChord(noteSet) {
+  if (noteSet.size < 2) return null;
+  const noteArr = [...noteSet];
+  const noteIdxs = noteArr.map(n => NOTES.indexOf(n)).sort((a,b)=>a-b);
+  for (const root of NOTES) {
+    const ri = NOTES.indexOf(root);
+    for (const [qual, intervals] of Object.entries(CHORD_FORMULAS)) {
+      const chordIdxs = intervals.map(s => (ri+s)%12).sort((a,b)=>a-b);
+      if (noteIdxs.length === chordIdxs.length &&
+          noteIdxs.every((n,i) => n === chordIdxs[i])) {
+        return { root, quality: qual, name: getChordName(root, qual) };
+      }
+    }
+  }
+  // Subset detection
+  for (const root of NOTES) {
+    const ri = NOTES.indexOf(root);
+    for (const [qual, intervals] of Object.entries(CHORD_FORMULAS)) {
+      const chordIdxs = intervals.map(s => (ri+s)%12);
+      if (noteIdxs.every(n => chordIdxs.includes(n))) {
+        return { root, quality: qual, name: getChordName(root, qual), partial:true };
+      }
+    }
+  }
+  return null;
+}
+
+// ═══════════════════════════════════════════════════════
+// PIANO KEYBOARD RENDERER
+// ═══════════════════════════════════════════════════════
+// Octaves to show (start from C3 for 2 octaves)
+const WHITE_KEYS = ['C','D','E','F','G','A','B'];
+const BLACK_KEY_OFFSETS = { 'C#':0.6, 'Eb':1.6, 'F#':3.6, 'Ab':4.6, 'Bb':5.6 };
+const ALL_KEYS_ORDER = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+
+function buildKeyboard(containerId, options={}) {
+  const {
+    octaves=2, startOctave=4, highlightNotes=[], pressedNotes=[],
+    onPress, showLabels=false, inScaleNotes=[]
+  } = options;
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = '';
+
+  const kb = document.createElement('div');
+  kb.className = 'keyboard';
+  kb.style.position = 'relative';
+
+  const totalWhite = octaves * 7;
+  const totalWidth = totalWhite * 36 + (octaves * 1);
+  kb.style.width = totalWidth + 'px';
+
+  let whiteIdx = 0;
+  for (let oct=startOctave; oct<startOctave+octaves; oct++) {
+    for (const note of ALL_KEYS_ORDER) {
+      const isBlack = note.includes('#') || note.includes('b');
+      const noteWithOct = `${note}${oct}`;
+      const isHighlighted = highlightNotes.includes(note) || highlightNotes.includes(noteWithOct);
+      const isPressed = pressedNotes.includes(note) || pressedNotes.includes(noteWithOct);
+      const isInScale = inScaleNotes.includes(note);
+
+      if (!isBlack) {
+        const key = document.createElement('div');
+        key.className = 'white-key' + (isHighlighted?' highlighted':'') + (isPressed?' pressed':'') + (isInScale?' in-scale':'');
+        key.dataset.note = note; key.dataset.oct = oct;
+        if (showLabels && (note === 'C')) {
+          const label = document.createElement('div');
+          label.className = 'key-note'; label.textContent = `C${oct}`;
+          key.appendChild(label);
+        }
+        if (onPress) key.addEventListener('mousedown', () => onPress(note, oct, key));
+        kb.appendChild(key);
+        whiteIdx++;
+      } else {
+        // Calculate black key position
+        const wIdx = (oct - startOctave)*7 + WHITE_KEYS.indexOf(note.replace('#','').replace('b',''));
+        const offset = BLACK_KEY_OFFSETS[note] !== undefined
+          ? ((oct-startOctave)*7 + BLACK_KEY_OFFSETS[note]) * 36 + 12
+          : 0;
+        if (offset === 0) continue;
+
+        const key = document.createElement('div');
+        key.className = 'black-key' + (isHighlighted?' highlighted':'') + (isPressed?' pressed':'') + (isInScale?' in-scale':'');
+        key.dataset.note = note; key.dataset.oct = oct;
+        key.style.left = offset + 'px';
+        if (onPress) key.addEventListener('mousedown', () => onPress(note, oct, key));
+        kb.appendChild(key);
+      }
+    }
+  }
+
+  container.appendChild(kb);
+}
+
+function highlightKeys(containerId, notes) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.querySelectorAll('.white-key, .black-key').forEach(k => {
+    k.classList.remove('highlighted', 'active', 'pressed');
+    if (notes.includes(k.dataset.note)) k.classList.add('active');
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════
+const PAGE_TITLES = {
+  home:'Dashboard', 'scale-trainer':'Scale Degree Trainer',
+  cadence:'Cadence Recognition', analysis:'Harmonic Analysis',
+  voicing:'Chord Voicing Trainer', progression:'Progression Trainer',
+  piano:'Free Piano', reference:'Theory Reference', stats:'Progress'
+};
+
+function navigate(viewId) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const view = document.getElementById(`view-${viewId}`);
+  if (view) view.classList.add('active');
+  const navItem = document.querySelector(`.nav-item[data-view="${viewId}"]`);
+  if (navItem) navItem.classList.add('active');
+  document.getElementById('page-title').textContent = PAGE_TITLES[viewId] || '';
+  onViewEnter(viewId);
+}
+
+function onViewEnter(viewId) {
+  if (viewId === 'scale-trainer') initScaleTrainer();
+  if (viewId === 'cadence') initCadence();
+  if (viewId === 'analysis') initAnalysis();
+  if (viewId === 'voicing') initVoicing();
+  if (viewId === 'progression') initProgression();
+  if (viewId === 'piano') initFreePiano();
+  if (viewId === 'reference') initReference();
+  if (viewId === 'stats') initStats();
+  if (viewId === 'home') updateHomeStats();
+}
+
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => navigate(item.dataset.view));
+});
+
+// ═══════════════════════════════════════════════════════
+// SCORING
+// ═══════════════════════════════════════════════════════
+function addScore(pts, module) {
+  state.score += pts;
+  state.totalCorrect++;
+  state.totalAttempts++;
+  if (module) { state.moduleStats[module].correct++; state.moduleStats[module].total++; }
+  updateScoreDisplay();
+  saveState();
+}
+function addAttempt(module) {
+  state.totalAttempts++;
+  if (module) state.moduleStats[module].total++;
+  saveState();
+}
+function updateScoreDisplay() {
+  document.getElementById('score-display').textContent = state.score;
+  const lvl = Math.floor(state.score / 100) + 1;
+  document.getElementById('xp-level').textContent = lvl;
+  document.getElementById('xp-level-badge').textContent = lvl;
+  const pct = ((state.score % 100));
+  document.getElementById('xp-bar').style.width = pct + '%';
+  document.getElementById('xp-display').textContent = state.score;
+}
+function updateHomeStats() {
+  document.getElementById('total-correct').textContent = state.totalCorrect;
+  document.getElementById('sessions-done').textContent = state.totalAttempts;
+  const acc = state.totalAttempts > 0 ? Math.round(state.totalCorrect/state.totalAttempts*100) : 0;
+  document.getElementById('accuracy-pct').textContent = acc + '%';
+  document.getElementById('acc-bar').style.width = Math.min(state.totalCorrect*2, 100) + '%';
+  document.getElementById('pct-bar').style.width = acc + '%';
+  document.getElementById('streak-display').textContent = state.streak;
+  updateScoreDisplay();
+}
+
+// ═══════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════
+function toast(msg, type='info', duration=2500) {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(20px)'; t.style.transition='0.3s'; setTimeout(()=>t.remove(),300); }, duration);
+}
+
+// ═══════════════════════════════════════════════════════
+// SCALE DEGREE TRAINER
+// ═══════════════════════════════════════════════════════
+let scaleCurrentAnswer = null;
+
+function initScaleTrainer() {
+  buildKeyboard('scale-keyboard', {
+    octaves: 2, startOctave: 4, showLabels: true,
+    onPress: (note, oct) => playNotes([note], [oct])
+  });
+  updateScaleRefPills();
+  newScaleExercise();
+}
+
+function setScaleMode(mode) {
+  state.scaleMode = mode;
+  ['identify','build','secondary'].forEach(m => {
+    document.getElementById(`mode-${m}`).className = 'btn ' + (m===mode ? 'btn-primary' : 'btn-secondary');
+  });
+  newScaleExercise();
+}
+
+function updateScaleRefPills() {
+  const pills = document.getElementById('scale-ref-pills');
+  if (!pills) return;
+  const scale = getScaleNotes(state.currentKey, state.isMinor);
+  const names = state.isMinor ? SCALE_DEGREE_NAMES_MINOR : SCALE_DEGREE_NAMES;
+  const quals = state.isMinor ? SCALE_DEGREE_QUALS_MINOR : SCALE_DEGREE_QUALS;
+  pills.innerHTML = names.map((rn, i) => `
+    <div class="chord-chip" onclick="playDiatonicChord(${i})">
+      <span class="chord-chip-name">${rn}</span>
+      <span class="chord-chip-qual">${scale[i]}</span>
+    </div>
+  `).join('');
+}
+
+function playDiatonicChord(degree) {
+  const chord = getDiatonicChord(state.currentKey, degree, state.isMinor);
+  const octs = getOctavesForVoicing(chord.notes, 0, 'closed');
+  playNotes(chord.notes, octs);
+  highlightKeys('scale-keyboard', chord.notes);
+}
+
+const SECONDARY_DOMS = [
+  { question:'V/V', target:4, desc:'Secondary dominant of V' },
+  { question:'V/ii', target:1, desc:'Secondary dominant of ii' },
+  { question:'V/IV', target:3, desc:'Secondary dominant of IV' },
+  { question:'V/vi', target:5, desc:'Secondary dominant of vi' },
+];
+
+function newScaleExercise() {
+  // Randomize key
+  const keys = ['C','G','D','A','E','F','Bb','Eb'];
+  state.currentKey = keys[Math.floor(Math.random()*keys.length)];
+  state.isMinor = Math.random() < 0.3;
+  const mode = state.isMinor ? 'Minor' : 'Major';
+
+  document.getElementById('scale-key-tag').textContent = `Key: ${state.currentKey} ${mode}`;
+  document.getElementById('scale-score').textContent = state.scaleScore;
+  document.getElementById('scale-total').textContent = state.scaleTotal;
+  document.getElementById('scale-feedback').style.display = 'none';
+
+  const scale = getScaleNotes(state.currentKey, state.isMinor);
+  const names = state.isMinor ? SCALE_DEGREE_NAMES_MINOR : SCALE_DEGREE_NAMES;
+  const quals = state.isMinor ? SCALE_DEGREE_QUALS_MINOR : SCALE_DEGREE_QUALS;
+
+  buildKeyboard('scale-keyboard', {
+    octaves:2, startOctave:4, showLabels:true,
+    inScaleNotes: scale,
+    onPress:(note,oct)=>playNotes([note],[oct])
+  });
+  updateScaleRefPills();
+
+  if (state.scaleMode === 'identify') {
+    const degree = Math.floor(Math.random()*7);
+    const chord = getDiatonicChord(state.currentKey, degree, state.isMinor);
+    scaleCurrentAnswer = names[degree];
+    document.getElementById('scale-mode-tag').textContent = 'Identify Degree';
+    document.getElementById('scale-question').innerHTML = `What degree is <strong style="color:var(--accent)">${getChordName(chord.root, chord.quality)}</strong> in ${state.currentKey} ${mode}?`;
+    document.getElementById('scale-sub').textContent = 'Select the Roman numeral that identifies this chord';
+
+    highlightKeys('scale-keyboard', chord.notes);
+    playNotes(chord.notes, getOctavesForVoicing(chord.notes, 0, 'closed'));
+
+    const correctIdx = degree;
+    const options = names.map((n,i) => ({ label: n, correct: i === correctIdx }));
+    renderAnswerGrid('scale-answers', options, (opt) => checkScaleAnswer(opt));
+
+  } else if (state.scaleMode === 'build') {
+    const degree = Math.floor(Math.random()*7);
+    scaleCurrentAnswer = degree;
+    document.getElementById('scale-mode-tag').textContent = 'Build Chord';
+    document.getElementById('scale-question').innerHTML = `Play the <strong style="color:var(--accent)">${names[degree]}</strong> chord in ${state.currentKey} ${mode}`;
+    document.getElementById('scale-sub').textContent = 'Click the notes on the keyboard, then check';
+    // Show the chord notes as buttons
+    const chord = getDiatonicChord(state.currentKey, degree, state.isMinor);
+    const options = scale.map((n,i) => ({ label: n, note: n, correct: chord.notes.includes(n) }));
+    renderAnswerGrid('scale-answers', options.slice(0,7), (opt) => {
+      if (!opt.correct) {
+        document.getElementById('scale-feedback').style.display='block';
+        document.getElementById('scale-feedback').className='feedback-box feedback-wrong';
+        document.getElementById('scale-feedback').textContent=`✗ Not quite. The ${names[degree]} chord contains: ${chord.notes.join(' – ')}`;
+        addAttempt('scale');
+      } else {
+        document.getElementById('scale-feedback').style.display='block';
+        document.getElementById('scale-feedback').className='feedback-box feedback-correct';
+        document.getElementById('scale-feedback').textContent=`✓ Correct! ${names[degree]} = ${chord.notes.join(' – ')}`;
+        state.scaleScore++; state.scaleTotal++;
+        addScore(10,'scale');
+      }
+      playNotes(chord.notes, getOctavesForVoicing(chord.notes,0,'closed'));
+      highlightKeys('scale-keyboard', chord.notes);
+    });
+
+  } else {
+    // Secondary dominants
+    const sd = SECONDARY_DOMS[Math.floor(Math.random()*SECONDARY_DOMS.length)];
+    const targetChord = getDiatonicChord(state.currentKey, sd.target, state.isMinor);
+    // V of targetChord = chord a P5 above target
+    const domRoot = NOTES[(NOTES.indexOf(targetChord.root) + 7) % 12];
+    const domChord = getChordNotes(domRoot, 'dom7');
+    scaleCurrentAnswer = sd.question;
+    document.getElementById('scale-mode-tag').textContent = 'Secondary Dominants';
+    document.getElementById('scale-question').innerHTML = `In ${state.currentKey} ${mode}, what is <strong style="color:var(--accent)">${getChordName(domRoot,'dom7')}</strong>?`;
+    document.getElementById('scale-sub').textContent = 'Identify the secondary dominant function';
+    highlightKeys('scale-keyboard', domChord);
+    playNotes(domChord, [4,4,4,4]);
+    const allSDs = SECONDARY_DOMS.map(s => ({ label: s.question, correct: s.question === sd.question }));
+    renderAnswerGrid('scale-answers', allSDs, (opt) => checkScaleAnswer(opt));
+  }
+}
+
+function renderAnswerGrid(id, options, callback) {
+  const grid = document.getElementById(id);
+  grid.innerHTML = '';
+  options.forEach(opt => {
+    const btn = document.createElement('div');
+    btn.className = 'answer-btn';
+    btn.textContent = opt.label;
+    btn.addEventListener('click', function() {
+      if (this.disabled) return;
+      grid.querySelectorAll('.answer-btn').forEach(b => { b.disabled=true; b.style.cursor='default'; });
+      if (opt.correct) {
+        this.classList.add('correct');
+        toast('✓ Correct! +10 XP', 'success');
+      } else {
+        this.classList.add('wrong');
+        grid.querySelectorAll('.answer-btn').forEach(b => { if(options.find(o=>o.label===b.textContent)?.correct) b.classList.add('correct'); });
+        toast('✗ Incorrect', 'error');
+      }
+      callback(opt);
+    });
+    grid.appendChild(btn);
+  });
+}
+
+function checkScaleAnswer(opt) {
+  if (opt.correct) {
+    state.scaleScore++; state.scaleTotal++;
+    addScore(10,'scale');
+    document.getElementById('scale-feedback').style.display='block';
+    document.getElementById('scale-feedback').className='feedback-box feedback-correct';
+    document.getElementById('scale-feedback').textContent='✓ Correct! Well done.';
+  } else {
+    state.scaleTotal++;
+    addAttempt('scale');
+    document.getElementById('scale-feedback').style.display='block';
+    document.getElementById('scale-feedback').className='feedback-box feedback-wrong';
+    document.getElementById('scale-feedback').textContent=`✗ The correct answer was: ${scaleCurrentAnswer}`;
+  }
+  document.getElementById('scale-score').textContent = state.scaleScore;
+  document.getElementById('scale-total').textContent = state.scaleTotal;
+}
+
+function playScaleChord() {
+  // Just re-trigger whatever's highlighted
+  const keys = document.querySelectorAll('#scale-keyboard .white-key.active, #scale-keyboard .black-key.active');
+  const notes = [...keys].map(k => k.dataset.note);
+  if (notes.length) playNotes(notes, [4,4,4,4]);
+}
+
+function playScaleNotes() {
+  const scale = getScaleNotes(state.currentKey, state.isMinor);
+  const noteSeq = scale.map(n => ({ notes:[n], octaves:[4] }));
+  noteSeq.push({ notes:[scale[0]], octaves:[5] });
+  playNoteSeq(noteSeq, 0.28);
+}
+
+// ═══════════════════════════════════════════════════════
+// CADENCE TRAINER
+// ═══════════════════════════════════════════════════════
+function initCadence() {
+  buildKeyboard('cadence-keyboard', { octaves:2, startOctave:4, showLabels:true });
+  setCadenceMode('learn');
+  newCadenceQuiz();
+}
+
+function setCadenceMode(mode) {
+  state.cadenceMode = mode;
+  ['learn','quiz','build'].forEach(m => {
+    const el = document.getElementById(`cad-mode-${m}`);
+    if (el) el.className = 'btn ' + (m===mode ? 'btn-primary' : 'btn-secondary');
+  });
+  document.getElementById('cadence-study').style.display = mode==='learn' ? '' : 'none';
+  document.getElementById('cadence-quiz').style.display = mode==='quiz' ? '' : 'none';
+}
+
+function getCadenceChords(type, key='C') {
+  const cad = CADENCES[type];
+  return cad.degrees.map(d => getDiatonicChord(key, d, false));
+}
+
+async function playCadence(type) {
+  const key = state.currentKey;
+  const chords = getCadenceChords(type, key);
+  await playNoteSeq(chords.map(c => ({ notes: c.notes, octaves: [4,4,4,4] })), 0.8);
+  // Highlight last chord
+  highlightKeys('cadence-keyboard', chords[chords.length-1].notes);
+}
+
+async function playCadenceSelected() {
+  const key = document.getElementById('cadence-key-select').value;
+  const type = document.getElementById('cadence-type-select').value;
+  const cad = CADENCES[type];
+  document.getElementById('cadence-piano-label').textContent = `${cad.name}: ${cad.prog}`;
+  const chords = getCadenceChords(type, key);
+  await playNoteSeq(chords.map(c => ({ notes: c.notes, octaves: [4,4,4,4] })), 0.9);
+  setTimeout(() => highlightKeys('cadence-keyboard', chords[chords.length-1].notes), 900);
+}
+
+function updateCadenceKey() {
+  state.currentKey = document.getElementById('cadence-key-select').value;
+}
+
+function newCadenceQuiz() {
+  const types = Object.keys(CADENCES);
+  state.currentCadenceAnswer = types[Math.floor(Math.random()*types.length)];
+  document.getElementById('cad-score').textContent = state.cadScore;
+  document.getElementById('cad-total').textContent = state.cadTotal;
+  document.getElementById('cadence-feedback').style.display='none';
+
+  const grid = document.getElementById('cadence-quiz-answers');
+  grid.innerHTML = types.map(t => `
+    <div class="cadence-card" data-type="${t}" onclick="checkCadenceQuiz('${t}')">
+      <div class="cadence-name">${CADENCES[t].name}</div>
+      <div class="cadence-prog">${CADENCES[t].prog}</div>
+    </div>
+  `).join('');
+  setTimeout(() => playCadenceQuiz(), 300);
+}
+
+async function playCadenceQuiz() {
+  await playCadence(state.currentCadenceAnswer);
+}
+
+function checkCadenceQuiz(type) {
+  const fb = document.getElementById('cadence-feedback');
+  const correct = type === state.currentCadenceAnswer;
+  document.querySelectorAll('#cadence-quiz-answers .cadence-card').forEach(c => {
+    c.style.pointerEvents='none';
+    if (c.dataset.type === state.currentCadenceAnswer) c.style.borderColor = 'var(--green)';
+    if (c.dataset.type === type && !correct) c.style.borderColor = 'var(--red)';
+  });
+  if (correct) {
+    fb.className='feedback-box feedback-correct'; fb.textContent='✓ Correct! ' + CADENCES[type].desc;
+    state.cadScore++; state.cadTotal++;
+    addScore(15,'cadence'); toast('✓ Correct! +15 XP','success');
+  } else {
+    fb.className='feedback-box feedback-wrong';
+    fb.textContent=`✗ That was the ${CADENCES[state.currentCadenceAnswer].name} (${CADENCES[state.currentCadenceAnswer].prog})`;
+    state.cadTotal++; addAttempt('cadence'); toast('✗ Incorrect','error');
+  }
+  fb.style.display='block';
+  document.getElementById('cad-score').textContent = state.cadScore;
+  document.getElementById('cad-total').textContent = state.cadTotal;
+}
+
+// ═══════════════════════════════════════════════════════
+// HARMONIC ANALYSIS
+// ═══════════════════════════════════════════════════════
+const ANALYSIS_PROGRESSIONS = [
+  { prog:[0,3,4,0], key:'C', explain:'I–IV–V–I: Classic tonic–subdominant–dominant–tonic motion. The V–I is an authentic cadence.' },
+  { prog:[1,4,0], key:'G', explain:'ii–V–I: Core jazz cadence. ii prepares the dominant, V resolves to tonic.' },
+  { prog:[0,4,5,3], key:'C', explain:'I–V–vi–IV: One of the most common pop progressions. The deceptive V–vi is the emotional moment.' },
+  { prog:[5,3,0,4], key:'F', explain:'vi–IV–I–V: Minor-feeling pop progression. Starts on submediant for a reflective mood.' },
+  { prog:[0,3,1,4], key:'Bb', explain:'I–IV–ii–V: Elegant jazz turnaround. The ii and IV share notes, making a smooth voice-leading chain.' },
+  { prog:[0,2,5,4], key:'D', explain:'I–iii–vi–V: Descending bass movement creates tension toward the half cadence on V.' },
+];
+
+function initAnalysis() {
+  newAnalysisExercise();
+}
+
+function newAnalysisExercise() {
+  const ex = ANALYSIS_PROGRESSIONS[Math.floor(Math.random()*ANALYSIS_PROGRESSIONS.length)];
+  state.currentAnalysis = ex;
+  state.analysisAnswers = new Array(ex.prog.length).fill(null);
+
+  const key = ex.key;
+  const names = SCALE_DEGREE_NAMES;
+  document.getElementById('analysis-key-tag').textContent = `Key: ${key} Major`;
+  document.getElementById('analysis-prog-display').textContent = ex.prog.map(d=>names[d]).join(' – ');
+  document.getElementById('analysis-feedback-area').innerHTML='';
+  document.getElementById('analysis-explanation').style.display='none';
+
+  // Display chord display
+  const chordsDiv = document.getElementById('analysis-chords-display');
+  chordsDiv.innerHTML = ex.prog.map((d,i) => {
+    const chord = getDiatonicChord(key, d, false);
+    return `<div style="text-align:center;cursor:pointer;padding:12px 16px;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius)" onclick="playAnalysisChord(${i})">
+      <div style="font-family:var(--font-display);font-size:1.1rem;font-weight:700;color:var(--accent)">${getChordName(chord.root,chord.quality)}</div>
+      <div style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text3);margin-top:2px">Chord ${i+1}</div>
+    </div>`;
+  }).join('');
+
+  // Analysis input row
+  const inputRow = document.getElementById('analysis-input-row');
+  inputRow.innerHTML = ex.prog.map((d,i) => {
+    return `<div>
+      <select class="level-select" id="analysis-sel-${i}" style="padding:8px 12px">
+        ${SCALE_DEGREE_NAMES.map(n=>`<option value="${n}">${n}</option>`).join('')}
+      </select>
+    </div>`;
+  }).join('');
+}
+
+function playAnalysisChord(idx) {
+  const ex = state.currentAnalysis;
+  const chord = getDiatonicChord(ex.key, ex.prog[idx], false);
+  playNotes(chord.notes, [4,4,4,4]);
+}
+
+async function playAnalysisProgression() {
+  const ex = state.currentAnalysis;
+  const chords = ex.prog.map(d => getDiatonicChord(ex.key, d, false));
+  await playNoteSeq(chords.map(c=>({notes:c.notes, octaves:[4,4,4,4]})), 0.85);
+}
+
+function checkAnalysis() {
+  const ex = state.currentAnalysis;
+  const names = SCALE_DEGREE_NAMES;
+  let correct=0;
+  const feedback = ex.prog.map((d,i) => {
+    const sel = document.getElementById(`analysis-sel-${i}`);
+    const answer = sel ? sel.value : '';
+    const right = answer === names[d];
+    if (right) correct++;
+    return `<span style="color:${right?'var(--green)':'var(--red)'};font-family:var(--font-mono);font-size:0.82rem">${right?'✓':'✗'} Chord ${i+1}: ${right?'Correct':'Expected '+names[d]}</span>`;
+  });
+  const pct = Math.round(correct/ex.prog.length*100);
+  const fbArea = document.getElementById('analysis-feedback-area');
+  fbArea.innerHTML = `<div class="feedback-box ${correct===ex.prog.length?'feedback-correct':'feedback-info'}" style="display:block;margin-top:0">
+    ${correct}/${ex.prog.length} correct (${pct}%)
+    <div style="margin-top:8px;display:flex;flex-direction:column;gap:4px">${feedback.join('')}</div>
+  </div>`;
+  if (correct > 0) addScore(correct*8,'analysis');
+  addAttempt('analysis');
+  showAnalysisExplanation();
+}
+
+function showAnalysisAnswer() {
+  const ex = state.currentAnalysis;
+  const names = SCALE_DEGREE_NAMES;
+  ex.prog.forEach((d,i) => {
+    const sel = document.getElementById(`analysis-sel-${i}`);
+    if (sel) sel.value = names[d];
+  });
+  showAnalysisExplanation();
+}
+
+function showAnalysisExplanation() {
+  const exp = document.getElementById('analysis-explanation');
+  const text = document.getElementById('analysis-exp-text');
+  exp.style.display='block';
+  text.textContent = state.currentAnalysis.explain;
+}
+
+// ═══════════════════════════════════════════════════════
+// CHORD VOICING TRAINER
+// ═══════════════════════════════════════════════════════
+function initVoicing() {
+  // Voicing type buttons
+  const types = ['closed','open','drop2','drop3'];
+  const typeLabels = { closed:'Closed', open:'Open', drop2:'Drop 2', drop3:'Drop 3' };
+  const typeDiv = document.getElementById('voicing-type-btns');
+  typeDiv.innerHTML = types.map(t => `<div class="voicing-chip ${t===state.currentVoicing.type?'active':''}" onclick="setVoicingType('${t}')">${typeLabels[t]}</div>`).join('');
+
+  // Inversion buttons
+  const invDiv = document.getElementById('voicing-inversion-btns');
+  invDiv.innerHTML = ['Root','1st Inv','2nd Inv','3rd Inv'].map((l,i) => `<div class="voicing-chip ${i===state.currentVoicing.inversion?'active':''}" onclick="setVoicingInv(${i})">${l}</div>`).join('');
+
+  buildKeyboard('voicing-keyboard', { octaves:2, startOctave:4, showLabels:true });
+  updateVoicing();
+  newVoicingQuiz();
+}
+
+function setVoicingType(type) {
+  state.currentVoicing.type = type;
+  document.querySelectorAll('#voicing-type-btns .voicing-chip').forEach(c => c.classList.toggle('active', c.textContent.toLowerCase().replace(' ','') === type.replace(' ','')));
+  updateVoicing();
+}
+
+function setVoicingInv(inv) {
+  state.currentVoicing.inversion = inv;
+  document.querySelectorAll('#voicing-inversion-btns .voicing-chip').forEach((c,i) => c.classList.toggle('active', i===inv));
+  updateVoicing();
+}
+
+function updateVoicing() {
+  const root = document.getElementById('voicing-root')?.value || state.currentVoicing.root;
+  const quality = document.getElementById('voicing-quality')?.value || state.currentVoicing.quality;
+  state.currentVoicing.root = root;
+  state.currentVoicing.quality = quality;
+
+  let notes = getChordNotes(root, quality);
+  const inv = state.currentVoicing.inversion;
+  const maxInv = notes.length-1;
+  const actualInv = Math.min(inv, maxInv);
+  notes = applyInversion(notes, actualInv);
+
+  const octs = getOctavesForVoicing(notes, actualInv, state.currentVoicing.type);
+  const intervals = CHORD_FORMULAS[quality] || [];
+  const intNames = intervals.map(s => INTERVALS.find(i=>i.semi===s)?.abbr || s+'st').join(' – ');
+  const chordName = `${root}${CHORD_SYMBOLS[quality]||''}`;
+
+  document.getElementById('voicing-chord-name').textContent = chordName;
+  document.getElementById('voicing-notes-display').textContent = notes.join(' – ');
+  document.getElementById('voicing-intervals-display').textContent = intNames;
+
+  buildKeyboard('voicing-keyboard', {
+    octaves:2, startOctave:4, showLabels:true,
+    highlightNotes: notes,
+    onPress:(n,o)=>playNotes([n],[o])
+  });
+}
+
+function randomVoicingChord() {
+  const roots = ['C','D','Eb','F','G','A','Bb'];
+  const quals = Object.keys(CHORD_FORMULAS);
+  const root = roots[Math.floor(Math.random()*roots.length)];
+  const quality = quals[Math.floor(Math.random()*quals.length)];
+  document.getElementById('voicing-root').value = root;
+  document.getElementById('voicing-quality').value = quality;
+  updateVoicing();
+}
+
+async function playVoicing() {
+  const notes = document.getElementById('voicing-notes-display').textContent.split(' – ');
+  const octs = getOctavesForVoicing(notes, state.currentVoicing.inversion, state.currentVoicing.type);
+  await playNotes(notes, octs, '1.2');
+}
+
+// Voicing Quiz
+const VOICING_QUIZ_ITEMS = [
+  { chord:'Cmaj7', notes:['E','G','B','C'], answer:'1st Inversion', options:['Root Position','1st Inversion','2nd Inversion','3rd Inversion'] },
+  { chord:'Dm7', notes:['F','A','C','D'], answer:'1st Inversion', options:['Root Position','1st Inversion','2nd Inversion','3rd Inversion'] },
+  { chord:'G7', notes:['G','B','D','F'], answer:'Root Position', options:['Root Position','1st Inversion','2nd Inversion','3rd Inversion'] },
+  { chord:'Fmaj', notes:['A','C','F'], answer:'1st Inversion', options:['Root Position','1st Inversion','2nd Inversion'] },
+  { chord:'Am', notes:['A','C','E'], answer:'Root Position', options:['Root Position','1st Inversion','2nd Inversion'] },
+  { chord:'Em', notes:['B','E','G'], answer:'2nd Inversion', options:['Root Position','1st Inversion','2nd Inversion'] },
+];
+
+function newVoicingQuiz() {
+  const item = VOICING_QUIZ_ITEMS[Math.floor(Math.random()*VOICING_QUIZ_ITEMS.length)];
+  state.voicingQuiz = item;
+  document.getElementById('voicing-quiz-q').textContent = 'What inversion is this voicing?';
+  document.getElementById('voicing-quiz-chord').textContent = `${item.chord}: ${item.notes.join(' – ')}`;
+  document.getElementById('voicing-quiz-feedback').style.display='none';
+  const ansDiv = document.getElementById('voicing-quiz-answers');
+  ansDiv.innerHTML = item.options.map(o => `
+    <div class="voicing-chip" onclick="checkVoicingQuiz('${o}',this)">${o}</div>
+  `).join('');
+}
+
+function checkVoicingQuiz(answer, el) {
+  const correct = answer === state.voicingQuiz.answer;
+  document.querySelectorAll('#voicing-quiz-answers .voicing-chip').forEach(c => {
+    c.style.pointerEvents='none';
+    if (c.textContent === state.voicingQuiz.answer) c.style.borderColor='var(--green)';
+    if (c.textContent === answer && !correct) c.style.borderColor='var(--red)';
+  });
+  const fb = document.getElementById('voicing-quiz-feedback');
+  fb.style.display='block';
+  if (correct) {
+    fb.className='feedback-box feedback-correct'; fb.textContent='✓ Correct!';
+    addScore(10,'voicing'); toast('✓ +10 XP','success');
+  } else {
+    fb.className='feedback-box feedback-wrong'; fb.textContent=`✗ It was ${state.voicingQuiz.answer}`;
+    addAttempt('voicing'); toast('✗ Incorrect','error');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// PROGRESSION TRAINER
+// ═══════════════════════════════════════════════════════
+function initProgression() {
+  renderProgressionList();
+  newProgressionQuiz();
+  drawCircleOfFifths();
+}
+
+function renderProgressionList() {
+  const list = document.getElementById('progression-list');
+  list.innerHTML = PROGRESSIONS.map((p,i) => `
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;transition:all 0.15s"
+      onmouseover="this.style.borderColor='var(--accent3)'" onmouseout="this.style.borderColor='var(--border)'"
+      onclick="playProgressionItem(${i})">
+      <div style="flex:1">
+        <div style="font-family:var(--font-display);font-weight:600;font-size:0.9rem">${p.name}</div>
+        <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--accent);margin-top:2px">${p.degrees.map(d=>SCALE_DEGREE_NAMES[d]).join(' – ')}</div>
+      </div>
+      <span class="tag ${p.genre==='jazz'?'tag-blue':p.genre==='pop'?'tag-purple':'tag-gold'}">${p.genre}</span>
+      <button class="btn btn-sm btn-ghost">▶</button>
+    </div>
+  `).join('');
+}
+
+async function playProgressionItem(idx) {
+  const p = PROGRESSIONS[idx];
+  const key = state.currentKey || 'C';
+  const chords = p.degrees.map(d => getDiatonicChord(key, d, false));
+  await playNoteSeq(chords.map(c=>({notes:c.notes, octaves:[4,4,4,4]})), 0.85);
+}
+
+function newProgressionQuiz() {
+  const p = PROGRESSIONS[Math.floor(Math.random()*PROGRESSIONS.length)];
+  const key = ['C','G','F','D','Bb'][Math.floor(Math.random()*5)];
+  state.currentProgQuiz = { p, key };
+  const deg = p.degrees;
+  const shown = deg.slice(0,-1);
+  const answer = SCALE_DEGREE_NAMES[deg[deg.length-1]];
+
+  document.getElementById('prog-question').textContent = 'What chord completes this progression?';
+  document.getElementById('prog-sub').textContent = `In ${key} Major: ${shown.map(d=>SCALE_DEGREE_NAMES[d]).join(' – ')} – ?`;
+  document.getElementById('prog-feedback').style.display='none';
+
+  const options = SCALE_DEGREE_NAMES.map(n => ({ label:n, correct:n===answer }))
+    .sort(()=>Math.random()-0.5).slice(0,4);
+  if (!options.find(o=>o.correct)) { options[0] = { label:answer, correct:true }; }
+  renderAnswerGrid('prog-answers', options, (opt) => {
+    const fb = document.getElementById('prog-feedback');
+    if (opt.correct) {
+      fb.className='feedback-box feedback-correct'; fb.textContent=`✓ Correct! The ${p.name} ends on ${answer}.`;
+      addScore(10,'progression'); toast('✓ +10 XP','success');
+    } else {
+      fb.className='feedback-box feedback-wrong'; fb.textContent=`✗ The answer was ${answer} — completing the ${p.name}.`;
+      addAttempt('progression'); toast('✗ Try again','error');
+    }
+    fb.style.display='block';
+  });
+}
+
+async function playProgressionQuiz() {
+  if (!state.currentProgQuiz) return;
+  const { p, key } = state.currentProgQuiz;
+  const chords = p.degrees.map(d => getDiatonicChord(key, d, false));
+  await playNoteSeq(chords.map(c=>({notes:c.notes, octaves:[4,4,4,4]})), 0.8);
+}
+
+// Circle of Fifths
+function drawCircleOfFifths() {
+  const svg = document.getElementById('circle-of-fifths');
+  if (!svg) return;
+  const cx=210, cy=210, r=160, ri=95;
+  const majorKeys = ['C','G','D','A','E','B','F#','Db','Ab','Eb','Bb','F'];
+  const minorKeys = ['a','e','b','f#','c#','g#','d#','bb','f','c','g','d'];
+  const colors = ['#c8a96e','#b89858','#a88748','#987638','#886528','#785418','#c8a96e','#b89858','#a88748','#987638','#886528','#785418'];
+
+  svg.innerHTML = '';
+  // Background
+  const bg = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  bg.setAttribute('cx',cx); bg.setAttribute('cy',cy); bg.setAttribute('r',r+10);
+  bg.setAttribute('fill','var(--surface2)'); bg.setAttribute('stroke','var(--border)'); bg.setAttribute('stroke-width','1');
+  svg.appendChild(bg);
+
+  majorKeys.forEach((key, i) => {
+    const angle = (i * 30 - 90) * Math.PI / 180;
+    const x = cx + r * Math.cos(angle);
+    const y = cy + r * Math.sin(angle);
+    const mx = cx + (ri+20) * Math.cos(angle);
+    const my = cy + (ri+20) * Math.sin(angle);
+
+    // Major key circle
+    const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    circle.setAttribute('cx',x); circle.setAttribute('cy',y); circle.setAttribute('r','22');
+    circle.setAttribute('fill','var(--surface)'); circle.setAttribute('stroke','var(--border2)'); circle.setAttribute('stroke-width','1.5');
+    circle.style.cursor='pointer';
+    circle.addEventListener('mouseenter',()=>{ circle.setAttribute('fill','var(--accent3)'); });
+    circle.addEventListener('mouseleave',()=>{ circle.setAttribute('fill','var(--surface)'); });
+    circle.addEventListener('click',()=>{ playScaleInKey(key); toast(`Playing ${key} Major scale`,'info'); });
+    svg.appendChild(circle);
+
+    // Major label
+    const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+    text.setAttribute('x',x); text.setAttribute('y',y+5);
+    text.setAttribute('text-anchor','middle'); text.setAttribute('fill','var(--text)');
+    text.setAttribute('font-size','13'); text.setAttribute('font-family','Syne');
+    text.setAttribute('font-weight','700'); text.style.pointerEvents='none';
+    text.textContent=key; svg.appendChild(text);
+
+    // Minor label
+    const mtext = document.createElementNS('http://www.w3.org/2000/svg','text');
+    mtext.setAttribute('x',mx); mtext.setAttribute('y',my+4);
+    mtext.setAttribute('text-anchor','middle'); mtext.setAttribute('fill','var(--text3)');
+    mtext.setAttribute('font-size','10'); mtext.setAttribute('font-family','JetBrains Mono');
+    mtext.textContent=minorKeys[i]+'m'; svg.appendChild(mtext);
+  });
+
+  // Center label
+  const cl = document.createElementNS('http://www.w3.org/2000/svg','text');
+  cl.setAttribute('x',cx); cl.setAttribute('y',cy+6);
+  cl.setAttribute('text-anchor','middle'); cl.setAttribute('fill','var(--text3)');
+  cl.setAttribute('font-size','11'); cl.setAttribute('font-family','Syne');
+  cl.textContent='5ths'; svg.appendChild(cl);
+}
+
+async function playScaleInKey(key) {
+  state.currentKey = key;
+  const scale = getScaleNotes(key, false);
+  const noteSeq = [...scale, scale[0]].map(n => ({ notes:[n], octaves:[4] }));
+  await playNoteSeq(noteSeq, 0.25);
+}
+
+// ═══════════════════════════════════════════════════════
+// FREE PIANO
+// ═══════════════════════════════════════════════════════
+const KB_MAP = {
+  'a':'C', 's':'D', 'd':'E', 'f':'F', 'g':'G', 'h':'A', 'j':'B',
+  'k':'C', 'l':'D', 'w':'C#', 'e':'Eb', 't':'F#', 'y':'Ab', 'u':'Bb',
+  'o':'C#', 'p':'Eb',
+};
+
+function initFreePiano() {
+  buildKeyboard('free-keyboard', {
+    octaves: 2, startOctave: state.freeOctave, showLabels: true,
+    onPress: (note, oct, key) => pressFreePianoKey(note, oct, key)
+  });
+}
+
+function pressFreePianoKey(note, oct, keyEl) {
+  const id = `${note}${oct}`;
+  state.freePressedNotes.add(note);
+  if (keyEl) { keyEl.classList.add('pressed'); }
+  playNotes([note],[oct],'0.5');
+  updateFreeAnalysis();
+}
+
+function clearPiano() {
+  state.freePressedNotes.clear();
+  document.querySelectorAll('#free-keyboard .white-key, #free-keyboard .black-key').forEach(k => k.classList.remove('pressed','active'));
+  document.getElementById('detected-notes').textContent = '—';
+  document.getElementById('detected-chord').textContent = '—';
+  document.getElementById('detected-scale').textContent = '—';
+}
+
+async function playPressedNotes() {
+  const notes = [...state.freePressedNotes];
+  if (!notes.length) return;
+  await playNotes(notes, notes.map(()=>state.freeOctave));
+}
+
+function updateFreeAnalysis() {
+  const notes = [...state.freePressedNotes];
+  document.getElementById('detected-notes').textContent = notes.length ? notes.join(' – ') : '—';
+  const chord = detectChord(state.freePressedNotes);
+  document.getElementById('detected-chord').textContent = chord ? `${chord.name}${chord.partial?' (partial)':''}` : '—';
+  // Scale detection (simplified)
+  if (notes.length >= 3) {
+    const possible = [];
+    const noteIdxs = notes.map(n=>NOTES.indexOf(n));
+    for (const root of NOTES) {
+      const ri = NOTES.indexOf(root);
+      const majScale = MAJOR_SCALE.map(s=>(ri+s)%12);
+      const minScale = MINOR_SCALE.map(s=>(ri+s)%12);
+      if (noteIdxs.every(n=>majScale.includes(n))) possible.push(`${root} Major`);
+      if (noteIdxs.every(n=>minScale.includes(n))) possible.push(`${root} Minor`);
+    }
+    document.getElementById('detected-scale').textContent = possible.slice(0,3).join(', ') || '—';
+  }
+}
+
+// Keyboard shortcut support
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  const note = KB_MAP[e.key.toLowerCase()];
+  if (note && !e.repeat) {
+    const oct = ['k','l','o','p'].includes(e.key.toLowerCase()) ? state.freeOctave+1 : state.freeOctave;
+    state.freePressedNotes.add(note);
+    const keysEl = document.querySelectorAll(`#free-keyboard .white-key[data-note="${note}"], #free-keyboard .black-key[data-note="${note}"]`);
+    keysEl.forEach(k => k.classList.add('pressed'));
+    playNotes([note],[oct],'0.4');
+    updateFreeAnalysis();
+  }
+  if (e.key.toLowerCase()==='z') { state.freeOctave=Math.max(2,state.freeOctave-1); initFreePiano(); }
+  if (e.key.toLowerCase()==='x') { state.freeOctave=Math.min(6,state.freeOctave+1); initFreePiano(); }
+});
+document.addEventListener('keyup', (e) => {
+  const note = KB_MAP[e.key.toLowerCase()];
+  if (note) {
+    state.freePressedNotes.delete(note);
+    document.querySelectorAll(`#free-keyboard .white-key[data-note="${note}"], #free-keyboard .black-key[data-note="${note}"]`).forEach(k=>k.classList.remove('pressed'));
+    updateFreeAnalysis();
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+// REFERENCE
+// ═══════════════════════════════════════════════════════
+function initReference() {
+  updateReference();
+  renderIntervals();
+  renderChordFormulas();
+  renderSecondaryDoms();
+}
+
+function updateReference() {
+  const key = document.getElementById('ref-key')?.value || 'C';
+  const scale = getScaleNotes(key, false);
+  const names = SCALE_DEGREE_NAMES;
+  const quals = ['maj','min','min','maj','maj','min','dim'];
+  const div = document.getElementById('ref-diatonic-chords');
+  div.innerHTML = `<div style="display:flex;flex-direction:column;gap:6px">` +
+    names.map((rn,i) => {
+      const chord = getDiatonicChord(key, i, false);
+      return `<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface2);border-radius:var(--radius)">
+        <span style="font-family:var(--font-mono);font-size:0.78rem;width:32px;color:var(--accent)">${rn}</span>
+        <span style="font-family:var(--font-display);font-weight:600">${getChordName(chord.root,chord.quality)}</span>
+        <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text3);margin-left:auto">${chord.notes.join('–')}</span>
+      </div>`;
+    }).join('') + '</div>';
+}
+
+function renderIntervals() {
+  const div = document.getElementById('ref-intervals');
+  div.innerHTML = `<div style="display:flex;flex-direction:column;gap:4px">` +
+    INTERVALS.map(i => `<div style="display:flex;gap:10px;padding:6px 12px;background:var(--surface2);border-radius:var(--radius);align-items:center">
+      <span style="font-family:var(--font-mono);font-size:0.72rem;width:28px;color:var(--blue)">${i.semi}</span>
+      <span style="font-family:var(--font-mono);font-size:0.72rem;width:28px;color:var(--accent)">${i.abbr}</span>
+      <span style="font-size:0.85rem">${i.name}</span>
+    </div>`).join('') + '</div>';
+}
+
+function renderChordFormulas() {
+  const div = document.getElementById('ref-chord-formulas');
+  div.innerHTML = `<div style="display:flex;flex-direction:column;gap:4px">` +
+    Object.entries(CHORD_FORMULAS).map(([q,ints]) => `<div style="display:flex;gap:10px;padding:6px 12px;background:var(--surface2);border-radius:var(--radius);align-items:center">
+      <span style="font-family:var(--font-display);font-weight:700;width:80px">C${CHORD_SYMBOLS[q]||''}</span>
+      <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text2)">${ints.join(' – ')}</span>
+      <span style="font-size:0.78rem;color:var(--text3);margin-left:auto">${CHORD_NAMES[q]||q}</span>
+    </div>`).join('') + '</div>';
+}
+
+function renderSecondaryDoms() {
+  const div = document.getElementById('ref-secondary-dom');
+  const key = 'C';
+  const items = [
+    { label:'V/V', desc:'Dominant of the dominant', chord:'D7 (in C)' },
+    { label:'V/ii', desc:'Dominant of ii', chord:'A7 (in C)' },
+    { label:'V/IV', desc:'Dominant of IV', chord:'C7 (in C)' },
+    { label:'V/vi', desc:'Dominant of vi', chord:'E7 (in C)' },
+    { label:'V/iii', desc:'Dominant of iii', chord:'B7 (in C)' },
+  ];
+  div.innerHTML = `<div style="display:flex;flex-direction:column;gap:4px">` +
+    items.map(i => `<div style="display:flex;gap:10px;padding:8px 12px;background:var(--surface2);border-radius:var(--radius)">
+      <span style="font-family:var(--font-mono);font-size:0.8rem;color:var(--accent);width:44px">${i.label}</span>
+      <span style="font-size:0.82rem">${i.desc}</span>
+      <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text3);margin-left:auto">${i.chord}</span>
+    </div>`).join('') + '</div>';
+}
+
+// ═══════════════════════════════════════════════════════
+// STATS
+// ═══════════════════════════════════════════════════════
+function initStats() {
+  document.getElementById('stats-total').textContent = state.totalAttempts;
+  document.getElementById('stats-correct').textContent = state.totalCorrect;
+  const acc = state.totalAttempts > 0 ? Math.round(state.totalCorrect/state.totalAttempts*100) : 0;
+  document.getElementById('stats-acc').textContent = acc + '%';
+  document.getElementById('stats-xp').textContent = state.score;
+
+  // Module stats
+  const moduleDiv = document.getElementById('module-stats');
+  const moduleLabels = { scale:'Scale Degrees', cadence:'Cadences', analysis:'Analysis', voicing:'Voicing', progression:'Progressions' };
+  moduleDiv.innerHTML = Object.entries(state.moduleStats).map(([mod, s]) => {
+    const pct = s.total > 0 ? Math.round(s.correct/s.total*100) : 0;
+    return `<div style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:0.88rem">${moduleLabels[mod]}</span>
+        <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--text3)">${s.correct}/${s.total} (${pct}%)</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+
+  // Weekly chart (mock)
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const vals = days.map(()=>Math.floor(Math.random()*90)+10);
+  const chart = document.getElementById('weekly-chart');
+  const labels = document.getElementById('weekly-labels');
+  chart.innerHTML = vals.map((v,i)=>`<div class="chart-bar accent" style="height:${v}%;flex:1" title="${v}%"></div>`).join('');
+  labels.innerHTML = days.map(d=>`<div style="flex:1;text-align:center;font-family:var(--font-mono);font-size:0.6rem;color:var(--text3)">${d}</div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// THEME + SOUND TOGGLES
+// ═══════════════════════════════════════════════════════
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', state.theme);
+  saveState();
+});
+
+document.getElementById('sound-toggle').addEventListener('click', () => {
+  state.soundOn = !state.soundOn;
+  document.getElementById('sound-toggle').textContent = state.soundOn ? '♪' : '♩';
+  toast(state.soundOn ? 'Sound ON' : 'Sound OFF', 'info');
+});
+
+function closeModal() {
+  document.getElementById('score-modal').classList.remove('open');
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+updateHomeStats();
+navigate('home');
+
+// Preload audio on any interaction
+document.body.addEventListener('click', () => { Tone.start().catch(()=>{}); }, { once: true });
+
+console.log('%cHarmonia — Music Theory Trainer', 'color:#c8a96e;font-size:18px;font-weight:bold');
+console.log('%cAll modules loaded ✓', 'color:#4ecb82');
+</script>
+</body>
+</html>
